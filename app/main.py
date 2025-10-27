@@ -1,77 +1,65 @@
-import csv
-from io import StringIO
-
-from fastapi import BackgroundTasks, Depends, FastAPI, Query
+from app.services.exporter import generate_colaboradores_csv
+from fastapi import FastAPI, Depends, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
-from app import crud, schemas
-from app.crud import listar_contactos
 from app.db import get_db, init_db
-from app.schemas import ContactoListItem
-from app.services.emailer import send_contact_email
-from app.services.exporter import generate_contactos_csv
+from app import schemas, crud
+from app.services.emailer import send_nuevo_lead_email
 
-app = FastAPI(title="API Contacto")
+app = FastAPI(title="API Colaboradores")
 
-# CORS dev
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["*"],  # ajusta en prod
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Estáticos (si los usas)
 app.mount("/static", StaticFiles(directory="static"), name="static")
-app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
-app.mount("/storage", StaticFiles(directory="storage"), name="storage")
 
 @app.on_event("startup")
-def on_startup():
+def _startup():
     init_db()
 
 @app.get("/health")
-def health_check():
+def health():
     return {"status": "ok"}
 
-@app.post("/contacto", response_model=schemas.ContactoOut, status_code=201)
-def crear_contacto(
-    payload: schemas.ContactoIn,
-    background: BackgroundTasks,
+# POST /colaborador : crea lead + email
+@app.post("/colaborador", response_model=schemas.ColaboradorLeadOut, status_code=201)
+def crear_colaborador(
+    payload: schemas.ColaboradorLeadIn,
+    bg: BackgroundTasks,
     db: Session = Depends(get_db),
 ):
-    # 1) Guardar en BD
-    contacto = crud.crear_contacto(db, payload)
+    lead = crud.crear_lead(db, payload)
+    bg.add_task(send_nuevo_lead_email, payload)
+    return {"ok": True, "id": lead.id}
 
-    # 2) Enviar correo en background (para no bloquear la respuesta)
-    background.add_task(send_contact_email, payload)
-
-    return {"ok": True, "id": contacto.id}
-
-@app.get("/contactos", response_model=schemas.PaginatedContactos)
-def get_contactos(
-    page: int = Query(1, ge=1),
-    per_page: int = Query(10, ge=1, le=200),
-    q: str | None = Query(None),
-    db: Session = Depends(get_db),
-):
-    offset = (page - 1) * per_page
-    rows, total = listar_contactos(db, q, per_page, offset)
-    items = [ContactoListItem(
-        id=r.id, nombre=r.nombre, email=r.email, telefono=r.telefono,
-        cif_empresa=r.cif_empresa, dni_usuario=r.dni_usuario, created_at=r.created_at
+# GET /colaboradores : todos
+@app.get("/colaboradores", response_model=list[schemas.ColaboradorLeadItem])
+def listar_colaboradores(db: Session = Depends(get_db)):
+    rows = crud.listar_leads(db)
+    return [schemas.ColaboradorLeadItem(
+        id=r.id, razon_social=r.razon_social, cif=r.cif,
+        admin_nombre=r.admin_nombre, admin_dni=r.admin_dni,
+        contacto_nombre=r.contacto_nombre, contacto_tel=r.contacto_tel, contacto_email=r.contacto_email,
+        direccion=r.direccion, cp=r.cp, poblacion=r.poblacion,
+        iban=r.iban, irpf=r.irpf, pref_facturacion=r.pref_facturacion,
+        consent_tyc=r.consent_tyc, consent_privacidad=r.consent_privacidad, consent_marketing=r.consent_marketing,
+        resp_nombre=r.resp_nombre, resp_cargo=r.resp_cargo, resp_tel=r.resp_tel, resp_email=r.resp_email,
+        created_at=r.created_at
     ) for r in rows]
-    return {"items": items, "total": total}
 
-@app.get("/contactos/export", response_class=StreamingResponse)
-def export_contactos_csv(db: Session = Depends(get_db)):
-    output = generate_contactos_csv(db)
+@app.get("/colaboradores/export", response_class=StreamingResponse)
+def export_colaboradores_csv(db: Session = Depends(get_db)):
+    output = generate_colaboradores_csv(db)
     return StreamingResponse(
         output,
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": 'attachment; filename="contactos.csv"'}
+        headers={"Content-Disposition": 'attachment; filename="colaboradores.csv"'}
     )

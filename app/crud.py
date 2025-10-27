@@ -1,37 +1,28 @@
-from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
-
+from sqlalchemy import select
 from app import models, schemas
 
-def crear_contacto(db: Session, data: schemas.ContactoIn) -> models.Contacto:
-    contacto = models.Contacto(
-        nombre=data.nombre,
-        email=data.email,
-        telefono=data.telefono,
-        cif_empresa=data.cif_empresa,
-        dni_usuario=data.dni_usuario,
+def crear_lead(db: Session, data: schemas.ColaboradorLeadIn) -> models.ColaboradorLead:
+    m = models.ColaboradorLead(
+        razon_social=data.razon_social, cif=data.cif,
+        admin_nombre=data.admin_nombre, admin_dni=data.admin_dni,
+        contacto_nombre=data.contacto_nombre, contacto_tel=data.contacto_tel,
+        contacto_email=str(data.contacto_email),
+        direccion=data.direccion, cp=data.cp, poblacion=data.poblacion,
+        iban=data.iban, irpf=str(data.irpf) if data.irpf is not None else "",
+        pref_facturacion=data.pref_facturacion,
+        consent_tyc=str(bool(data.consent_tyc)).lower(),
+        consent_privacidad=str(bool(data.consent_privacidad)).lower(),
+        consent_marketing=str(bool(data.consent_marketing)).lower(),
+        resp_nombre=data.resp_nombre or "", resp_cargo=data.resp_cargo or "",
+        resp_tel=data.resp_tel or "", resp_email=(str(data.resp_email) if data.resp_email else "")
     )
-    db.add(contacto)
+    db.add(m)
     db.commit()
-    db.refresh(contacto)
-    return contacto
+    db.refresh(m)
+    return m
 
-
-def listar_contactos(db: Session, q: str | None, limit: int, offset: int):
-    filtros = []
-    if q:
-        like = f"%{q}%"
-        filtros.append(or_(
-            models.Contacto.nombre.ilike(like),
-            models.Contacto.email.ilike(like),
-            models.Contacto.telefono.ilike(like),
-            models.Contacto.cif_empresa.ilike(like),
-            models.Contacto.dni_usuario.ilike(like),
-        ))
-
-    base = select(models.Contacto).where(*filtros).order_by(models.Contacto.created_at.desc())
-    total_q = select(func.count()).select_from(models.Contacto).where(*filtros)
-
-    total = db.execute(total_q).scalar_one()
-    rows = db.execute(base.limit(limit).offset(offset)).scalars().all()
-    return rows, total
+def listar_leads(db: Session) -> list[models.ColaboradorLead]:
+    return db.execute(
+        select(models.ColaboradorLead).order_by(models.ColaboradorLead.created_at.desc())
+    ).scalars().all()

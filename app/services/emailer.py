@@ -1,29 +1,15 @@
 import smtplib
 from email.message import EmailMessage
-from app.config import SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM, SMTP_TO, USE_TLS
-from app.schemas import ContactoIn
+from app.config import SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM, SMTP_TO, SMTP_USE_TLS
+from app.schemas import ColaboradorLeadIn
 import logging
 
 log = logging.getLogger("emailer")
 
-def send_contact_email(contacto: ContactoIn):
-    """
-    Envío SMTP con soporte automático para TLS (587) o SSL (465).
-    """
+def _send(subject: str, body: str):
     if not SMTP_HOST or not SMTP_TO:
-        log.warning("SMTP no configurado, se omite envío")
+        log.warning("SMTP no configurado; se omite envío.")
         return
-
-    subject = "Nuevo contacto recibido"
-    body = (
-        "Se ha recibido un nuevo contacto:\n\n"
-        f"Nombre: {contacto.nombre}\n"
-        f"Email: {contacto.email}\n"
-        f"Teléfono: {contacto.telefono}\n"
-        f"CIF Empresa: {contacto.cif_empresa}\n"
-        f"DNI Usuario: {contacto.dni_usuario}\n"
-    )
-
     msg = EmailMessage()
     msg["Subject"] = subject
     msg["From"] = SMTP_FROM
@@ -31,23 +17,31 @@ def send_contact_email(contacto: ContactoIn):
     msg.set_content(body)
 
     try:
-        log.info(f"Conectando a {SMTP_HOST}:{SMTP_PORT} ...")
-
         if SMTP_PORT == 465:
-            # SSL directo
-            with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=20) as server:
-                if SMTP_USER:
-                    server.login(SMTP_USER, SMTP_PASS)
-                server.send_message(msg)
+            with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=20) as s:
+                if SMTP_USER: s.login(SMTP_USER, SMTP_PASS)
+                s.send_message(msg)
         else:
-            # 587 u otro puerto: STARTTLS
-            with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=20) as server:
-                if USE_TLS:
-                    server.starttls()
-                if SMTP_USER:
-                    server.login(SMTP_USER, SMTP_PASS)
-                server.send_message(msg)
-
+            with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=20) as s:
+                if SMTP_USE_TLS: s.starttls()
+                if SMTP_USER: s.login(SMTP_USER, SMTP_PASS)
+                s.send_message(msg)
         log.info("Correo enviado correctamente.")
     except Exception as e:
         log.error(f"Error enviando correo: {e}")
+
+def send_nuevo_lead_email(d: ColaboradorLeadIn):
+    body = (
+        "Nuevo lead de colaborador:\n\n"
+        f"Razón social: {d.razon_social}\n"
+        f"CIF/DNI: {d.cif}\n"
+        f"Administrador: {d.admin_nombre} ({d.admin_dni})\n"
+        f"Contacto: {d.contacto_nombre} | {d.contacto_tel} | {d.contacto_email}\n"
+        f"Dirección: {d.direccion}, {d.cp} {d.poblacion}\n"
+        f"IBAN: {d.iban}\n"
+        f"IRPF: {d.irpf}\n"
+        f"Pref. facturación: {d.pref_facturacion}\n"
+        f"Consentimientos: TYC={d.consent_tyc}, Priv={d.consent_privacidad}, Mkt={d.consent_marketing}\n"
+        f"Responsable: {d.resp_nombre} | {d.resp_cargo} | {d.resp_tel} | {d.resp_email}\n"
+    )
+    _send("Nuevo lead (colaborador)", body)
