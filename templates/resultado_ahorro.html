@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resultado del Análisis</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            /* background-color: black;
+            color:white; */
+        }
+        h1 {
+            color: #007BFF;
+        }
+        p {
+            font-size: 18px;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <h1>Resultado del Análisis</h1>
+    
+    <p>Este mes has pagado <strong>{{ importe_anual_actual }}</strong> euros por tus servicios actuales. 
+    Si hubieras contratado con nosotros, habrías pagado <strong>{{ importe_anual }}</strong> euros, 
+    lo que supone un ahorro de <strong>{{ ahorro_cliente }}</strong> euros.</p>
+    <p>El Precio de nuestra oferta se desglosa en:</p>
+    <p>Importe Potencia: {{importe_potencia}} €</p>
+    <p>Importe Energia: {{importe_energia}} €</p>
+    <p>Importe IE{{importe_ie }} €</p>
+    <p>Importe {{nombre_iva }}: {{importe_iva}} €</p>
+    <p>Importe Bono Social + Alq.Cont: {{importe_bs_ac}} €</p>
+    <p>Inicio Periodo Facturación: {{inicio_periodo_facturacion}}</p>
+    <p>Fin Periodo Facturación: {{fin_periodo_facturacion}}</p>
+
+    <form action="/contratacion" method="get">
+        <input type="hidden" name="idTarifaComparativa" value="{{ idTarifaComparativa }}">
+        <input type="hidden" name="idComparativa" value="{{ idComparativa }}">
+        <button type="submit">Contratar esta tarifa</button>
+    </form>
+
+</body>
+</html>

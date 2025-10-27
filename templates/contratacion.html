@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Formulario de Contratación</title>
+</head>
+<body>
+    <h1>Formulario de Contratación</h1>
+    
+    <form action="/submit_contratacion" method="post">
+        <input type="text" hidden id="idTarifaComparativa" name="idTarifaComparativa" value="{{ idTarifaComparativa }}" readonly>
+        <input type="text" hidden id="idComparativa" name="idComparativa" value="{{ idComparativa }}" readonly>
+
+        <label for="dni_titular">DNI Titular</label>
+        <input type="text" id="dni_titular" name="dni_titular" required><br><br>
+
+        <label for="nombre_titular">Nombre Titular</label>
+        <input type="text" id="nombre_titular" name="nombre_titular" required><br><br>
+
+        <label for="dni_firmante">DNI Firmante</label>
+        <input type="text" id="dni_firmante" name="dni_firmante" required><br><br>
+
+        <label for="nombre_firmante">Nombre Firmante</label>
+        <input type="text" id="nombre_firmante" name="nombre_firmante" required><br><br>
+
+        <label for="cp_cups">CP CUPS</label>
+        <input type="text" id="cp_cups" name="cp_cups" required><br><br>
+
+        <label for="poblacion_cups">Población CUPS</label>
+        <input type="text" id="poblacion_cups" name="poblacion_cups" required><br><br>
+
+        <label for="direccion_cups">Dirección CUPS</label>
+        <input type="text" id="direccion_cups" name="direccion_cups" required><br><br>
+
+        <label for="provincia_cups">Provincia CUPS</label>
+        <input type="text" id="provincia_cups" name="provincia_cups" required><br><br>
+
+        <label for="telefono">Teléfono</label>
+        <input type="tel" id="telefono" name="telefono" required><br><br>
+
+        <label for="email">Correo Electrónico</label>
+        <input type="email" id="email" name="email" required><br><br>
+
+        <label for="cuenta_bancaria">Cuenta Bancaria</label>
+        <input type="text" id="cuenta_bancaria" name="cuenta_bancaria" required><br><br>
+
+        <button type="submit">Enviar Contratación</button>
+    </form>
+</body>
+</html>

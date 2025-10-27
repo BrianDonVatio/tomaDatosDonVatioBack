@@ -1,0 +1,8 @@
+/.env
+/env
+/logs
+/test.db
+/__pycache__
+/uploads/*
+push_update.ps1
+app/__pycache__/*

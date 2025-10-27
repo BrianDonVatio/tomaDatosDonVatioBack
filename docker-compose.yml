@@ -1,0 +1,12 @@
+services:
+  web:
+    build: .
+    container_name: DonVatioGeneraAPI
+    env_file:
+      - .env
+    ports:
+      - "8007:8000"
+    restart: "always"
+    volumes:
+      - .:/app
+      - ./logs:/logs
